@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Signal — Content Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{
+  --ink:#1c1a17; --ink-soft:#4a463f; --paper:#f3efe7; --paper-deep:#e9e3d6;
+  --card:#fbf9f4; --line:#d8d1c2; --accent:#9a3b2e; --accent-soft:#c06a52;
+  --gold:#b08d4f; --ok:#3f6b4a; --tw-blue:#1d9bf0;
+  --shadow:0 1px 2px rgba(28,26,23,.06),0 8px 28px rgba(28,26,23,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  background:var(--paper);color:var(--ink);line-height:1.5;min-height:100vh;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 20px 90px}
+
+.masthead{display:flex;align-items:flex-end;justify-content:space-between;
+  border-bottom:2px solid var(--ink);padding-bottom:14px;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:14px}
+.brand h1{font-size:36px;font-weight:600;letter-spacing:-.5px;line-height:1}
+.brand .dot{color:var(--accent)}
+.tagline{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);padding-bottom:3px}
+.lib-stat{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.08em;
+  color:var(--ink-soft);text-align:right;line-height:1.6}
+.lib-stat b{color:var(--accent);font-size:15px}
+.rule-thin{height:1px;background:var(--line);margin:6px 0 24px}
+
+.grid{display:grid;grid-template-columns:1fr 460px;gap:34px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr;gap:26px}}
+
+.col-head{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--ink-soft);margin-bottom:12px;display:flex;
+  align-items:center;gap:10px}
+.col-head::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* collapsible section header */
+.sec-head{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--ink-soft);margin-bottom:14px;display:flex;
+  align-items:center;gap:10px;cursor:pointer;user-select:none;width:100%;text-align:left}
+.sec-head .chev{transition:transform .2s;font-size:13px;color:var(--ink-soft)}
+.sec-head.collapsed .chev{transform:rotate(-90deg)}
+.sec-head .line{flex:1;height:1px;background:var(--line)}
+.sec-body{overflow:hidden}
+.sec-body.collapsed{display:none}
+
+.spark{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--gold);
+  border-radius:3px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow);min-height:96px}
+.spark .kicker{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--gold);margin-bottom:8px;display:flex;
+  justify-content:space-between;align-items:center;gap:8px}
+.spark .kicker .src{color:var(--ink-soft);font-style:normal;text-align:right}
+.spark p{font-size:16px;line-height:1.55;white-space:pre-wrap}
+.spark .empty{color:var(--ink-soft);font-style:italic;font-size:15px}
+.spark-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+.btn{font-family:ui-monospace,monospace;font-size:11.5px;letter-spacing:.08em;
+  text-transform:uppercase;padding:9px 14px;border-radius:3px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--ink);background:#fff}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#7f3025}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sm{padding:7px 11px;font-size:10.5px}
+
+.modebar{display:flex;gap:6px;margin-bottom:14px}
+.compose{background:var(--card);border:1px solid var(--line);border-radius:3px;
+  box-shadow:var(--shadow);overflow:hidden}
+.compose textarea{width:100%;border:none;background:transparent;resize:vertical;
+  font-family:inherit;font-size:18px;line-height:1.55;color:var(--ink);padding:20px;
+  min-height:180px;outline:none}
+.compose textarea::placeholder{color:var(--ink-soft);opacity:.7}
+.compose-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;
+  border-top:1px solid var(--line);background:var(--paper-deep);gap:12px;flex-wrap:wrap}
+.counter{font-family:ui-monospace,monospace;font-size:12px;color:var(--ink-soft)}
+.counter.over{color:var(--accent);font-weight:700}
+.compose-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hint{font-family:ui-monospace,monospace;font-size:10.5px;color:var(--ink-soft);
+  margin:8px 2px 0;letter-spacing:.04em}
+
+.settings,.uploads{margin-top:18px;background:var(--card);border:1px solid var(--line);
+  border-radius:3px;padding:16px 18px;box-shadow:var(--shadow)}
+.field{margin-bottom:14px}.field:last-child{margin-bottom:0}
+.field label{font-family:ui-monospace,monospace;font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-soft);display:block;margin-bottom:6px}
+.field input[type=text]{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:3px;
+  font-family:inherit;font-size:16px;background:#fff;color:var(--ink)}
+.field-row{display:flex;gap:12px}.field-row .field{flex:1}
+@media(max-width:480px){.field-row{flex-direction:column;gap:14px}}
+.toggle-group{display:flex;gap:6px;flex-wrap:wrap}
+.toggle{font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.05em;padding:8px 13px;
+  border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink-soft);transition:.15s}
+.toggle.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.avatar-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.avatar-prev{width:46px;height:46px;border-radius:50%;object-fit:cover;border:1px solid var(--line);
+  background:var(--paper-deep)}
+
+.stage-shell{position:sticky;top:18px}
+@media(max-width:980px){.stage-shell{position:static}}
+.format-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.stage{background:var(--paper-deep);border:1px solid var(--line);border-radius:3px;padding:22px;
+  display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);overflow:hidden;
+  min-height:300px;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:16px 16px}
+.scaler{position:relative;overflow:hidden}
+.scaler > .frame-host{position:absolute;top:0;left:0;transform-origin:top left}
+
+.frame{display:flex;align-items:center;justify-content:center;flex-direction:column}
+.tweet-card{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  text-align:left}
+.tw-top{display:flex;align-items:center}
+.tw-av{border-radius:50%;object-fit:cover;flex-shrink:0;background:#ccd6dd}
+.tw-id{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.tw-name{font-weight:700;display:flex;align-items:center;gap:6px}
+.tw-logo{margin-left:auto;flex-shrink:0}
+.tw-text{font-weight:400;word-wrap:break-word;white-space:pre-wrap}
+.tw-divider{border:none;border-top-width:1px;border-top-style:solid}
+.tw-stats{display:flex}.tw-stat{display:flex;align-items:baseline}
+.tw-stat b{font-weight:700}
+.thread-pill{position:absolute;font-family:-apple-system,sans-serif;font-weight:700;color:#fff;
+  background:rgba(0,0,0,.55);border-radius:999px;display:flex;align-items:center;justify-content:center}
+
+.thread-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}
+.thread-nav .dot{width:8px;height:8px;border-radius:50%;background:var(--line);transition:.15s}
+.thread-nav .dot.on{background:var(--accent);transform:scale(1.3)}
+.thread-dots{display:flex;gap:7px}
+
+.export-row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.dims{font-family:ui-monospace,monospace;font-size:11px;color:var(--ink-soft);text-align:center;
+  margin-top:10px;letter-spacing:.06em}
+
+.drop{border:1.5px dashed var(--line);border-radius:4px;padding:20px;text-align:center;
+  color:var(--ink-soft);font-size:14px;transition:.15s;cursor:pointer}
+.drop:hover,.drop.drag{border-color:var(--accent);color:var(--accent);background:#fff}
+.drop b{color:var(--ink)}
+.src-list{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.src-item{display:flex;align-items:center;gap:10px;font-size:13px;padding:8px 10px;
+  background:var(--paper);border:1px solid var(--line);border-radius:3px}
+.src-item .tag{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:#fff;background:var(--ink-soft);padding:2px 6px;border-radius:2px}
+.src-item .tag.xlsx{background:var(--ok)}.src-item .tag.pdf{background:var(--accent)}
+.src-item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.src-item .ct{color:var(--ink-soft);font-family:ui-monospace,monospace;font-size:11px}
+.src-item .x{color:var(--ink-soft);font-size:18px;line-height:1;padding:0 4px}
+.src-item .x:hover{color:var(--accent)}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:var(--paper);padding:11px 20px;border-radius:4px;
+  font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.05em;opacity:0;
+  pointer-events:none;transition:.25s;z-index:50;box-shadow:var(--shadow);max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="brand"><h1>Signal<span class="dot">.</span></h1>
+      <span class="tagline">content studio · on the go</span></div>
+    <div class="lib-stat"><div><b id="statCount">0</b> lines in your library</div>
+      <div id="statSrc">no sources loaded yet</div></div>
+  </header>
+  <div class="rule-thin"></div>
+
+  <div class="grid">
+    <section>
+      <div class="col-head">Write</div>
+
+      <div class="spark" id="spark">
+        <div class="kicker"><span>From your archive</span><span class="src" id="sparkSrc"></span></div>
+        <p id="sparkText" class="empty">Load your old posts below, then pull a line from the archive whenever the page is blank.</p>
+        <div class="spark-actions">
+          <button class="btn sm" id="btnSpark">↻ Pull a line</button>
+          <button class="btn sm ghost" id="btnUseSpark">Use as starting point</button>
+        </div>
+      </div>
+
+      <div class="modebar">
+        <button class="toggle on" data-mode="single">Single post</button>
+        <button class="toggle" data-mode="thread">Thread / carousel</button>
+      </div>
+
+      <div class="compose">
+        <textarea id="composer" placeholder="What's the one thing your audience needs to hear today?"></textarea>
+        <div class="compose-bar">
+          <span class="counter" id="counter">0 / 280</span>
+          <div class="compose-tools">
+            <button class="btn sm ghost" id="btnClear">Clear</button>
+            <button class="btn sm" id="btnSparkInline">↻ Inspire me</button>
+            <button class="btn sm primary" id="btnQuickDl">↓ Download now</button>
+          </div>
+        </div>
+      </div>
+      <div class="hint" id="modeHint">Single post — one screenshot.</div>
+
+      <div class="settings">
+        <button class="sec-head" data-sec="account"><span class="chev">▾</span>The account<span class="line"></span></button>
+        <div class="sec-body" data-secbody="account">
+        <div class="field-row">
+          <div class="field"><label>Display name</label><input type="text" id="inName" value="Your Name"/></div>
+          <div class="field"><label>@handle</label><input type="text" id="inHandle" value="yourhandle"/></div>
+        </div>
+        <div class="avatar-pick field">
+          <label style="margin:0">Avatar</label>
+          <img class="avatar-prev" id="avPrev" alt=""/>
+          <button class="btn sm" id="btnAvatar">Upload photo</button>
+          <input type="file" id="fileAvatar" accept="image/*" class="hidden"/>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Theme</label>
+            <div class="toggle-group">
+              <button class="toggle on" data-theme="light">Light</button>
+              <button class="toggle" data-theme="dim">Dim</button>
+              <button class="toggle" data-theme="dark">Dark</button>
+            </div></div>
+          <div class="field"><label>Verified badge</label>
+            <div class="toggle-group">
+              <button class="toggle on" data-verif="on">Show</button>
+              <button class="toggle" data-verif="off">Hide</button>
+            </div></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Likes</label><input type="text" id="inLikes" value="2.4K"/></div>
+          <div class="field"><label>Reposts</label><input type="text" id="inReposts" value="318"/></div>
+          <div class="field"><label>Show stats</label>
+            <div class="toggle-group">
+              <button class="toggle on" data-stats="on">On</button>
+              <button class="toggle" data-stats="off">Off</button>
+            </div></div>
+        </div>
+        </div>
+      </div>
+
+      <div class="uploads">
+        <button class="sec-head" data-sec="archive"><span class="chev">▾</span>Your archive<span class="line"></span></button>
+        <div class="sec-body" data-secbody="archive">
+        <div class="drop" id="drop">Drop <b>.xlsx</b> tweet exports or <b>.pdf</b> notes here, or tap to browse
+          <input type="file" id="fileLib" accept=".xlsx,.xls,.csv,.pdf" multiple class="hidden"/></div>
+        <div class="src-list" id="srcList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="stage-shell">
+        <button class="sec-head" data-sec="preview"><span class="chev">▾</span>Preview &amp; export<span class="line"></span></button>
+        <div class="sec-body" data-secbody="preview">
+        <div class="format-tabs" id="formatTabs">
+          <button class="toggle on" data-fmt="square">Feed · square</button>
+          <button class="toggle" data-fmt="portrait">Feed · portrait</button>
+          <button class="toggle" data-fmt="reel">Reel / Story</button>
+        </div>
+        <div class="stage"><div class="scaler" id="scaler"><div class="frame-host" id="frameHost"></div></div></div>
+        <div class="dims" id="dims">1080 × 1080</div>
+
+        <div class="thread-nav hidden" id="threadNav">
+          <button class="btn sm" id="prevCard">‹</button>
+          <div class="thread-dots" id="threadDots"></div>
+          <button class="btn sm" id="nextCard">›</button>
+        </div>
+
+        <div class="export-row">
+          <button class="btn primary" id="btnPng">↓ Download</button>
+          <button class="btn hidden" id="btnAll">↓ All cards</button>
+          <button class="btn" id="btnCopy">Copy image</button>
+        </div>
+        <div class="export-row" style="margin-top:8px">
+          <div class="field" style="margin:0">
+            <label style="margin-bottom:6px">Export quality</label>
+            <div class="toggle-group">
+              <button class="toggle" data-q="1">Standard</button>
+              <button class="toggle on" data-q="2">High · 2×</button>
+              <button class="toggle" data-q="3">Max · 3×</button>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const LS="signal-studio-v3";
+let state={
+  name:"Your Name",handle:"yourhandle",avatar:"",
+  theme:"light",verified:true,stats:true,likes:"2.4K",reposts:"318",
+  format:"square",mode:"single",quality:2,
+  text:"",library:[],sources:[],
+  collapsed:{account:false,archive:false,preview:false}
+};
+let cardIndex=0;
+
+function load(){try{const s=JSON.parse(localStorage.getItem(LS));if(s)state={...state,...s,
+  collapsed:{...{account:false,archive:false,preview:false},...(s.collapsed||{})}};}catch(e){}}
+function save(){try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){toast("Storage full — remove a large PDF source");}}
+
+const FORMATS={square:{w:1080,h:1080,label:"1080 × 1080"},
+  portrait:{w:1080,h:1350,label:"1080 × 1350"},reel:{w:1080,h:1920,label:"1080 × 1920"}};
+
+/* full theme tokens: card bg/text + canvas behind */
+const THEME={
+  light:{card:"#ffffff",text:"#0f1419",sub:"#536471",div:"#eff3f4",logo:"#1d9bf0",logoType:"bird",canvas:"#ffffff"},
+  dim:  {card:"#15202b",text:"#f7f9f9",sub:"#8b98a5",div:"#38444d",logo:"#1d9bf0",logoType:"bird",canvas:"#15202b"},
+  dark: {card:"#000000",text:"#e7e9ea",sub:"#71767b",div:"#2f3336",logo:"#1d9bf0",logoType:"bird",canvas:"#000000"}
+};
+
+const $=id=>document.getElementById(id);
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2200);}
+function esc(s){return(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function defaultAvatar(){
+  const i=(state.name||"Y").trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
+  return "data:image/svg+xml;utf8,"+encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#9a3b2e"/><text x="100" y="118" font-size="84" font-family="Georgia,serif" fill="#f3efe7" text-anchor="middle">${i}</text></svg>`);
+}
+
+const TWITTER_BIRD=c=>`<svg width="100%" height="100%" viewBox="0 0 24 24" fill="${c}"><path d="M23.643 4.937c-.835.37-1.732.62-2.675.733.962-.576 1.7-1.49 2.048-2.578-.9.534-1.897.922-2.958 1.13-.85-.904-2.06-1.47-3.4-1.47-2.572 0-4.658 2.086-4.658 4.66 0 .364.042.718.12 1.06-3.873-.195-7.304-2.05-9.602-4.868-.4.69-.63 1.49-.63 2.342 0 1.616.823 3.043 2.072 3.878-.764-.025-1.482-.234-2.11-.583v.06c0 2.257 1.605 4.14 3.737 4.568-.392.106-.803.162-1.227.162-.3 0-.593-.028-.877-.082.593 1.85 2.313 3.198 4.352 3.234-1.595 1.25-3.604 1.995-5.786 1.995-.376 0-.747-.022-1.112-.065 2.062 1.323 4.51 2.093 7.14 2.093 8.57 0 13.255-7.098 13.255-13.254 0-.2-.005-.402-.014-.602.91-.658 1.7-1.477 2.323-2.41z"/></svg>`;
+const X_LOGO=c=>`<svg width="100%" height="100%" viewBox="0 0 24 24" fill="${c}"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`;
+const VERIFIED=`<svg width="1.2em" height="1.2em" viewBox="0 0 22 22"><path fill="#1d9bf0" d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg>`;
+
+/* slides split on TWO blank lines (three+ newlines). single blank line = paragraph inside a slide */
+function threadCards(){
+  const raw=state.text.replace(/\r\n/g,"\n");
+  if(!raw.trim()) return [""];
+  const parts=raw.split(/\n[ \t]*\n[ \t]*\n+/).map(s=>s.replace(/^\n+|\n+$/g,"")).filter(s=>s.trim());
+  return parts.length?parts:[raw.trim()];
+}
+function activeCards(){return state.mode==="thread"?threadCards():[state.text];}
+
+function buildCard(text,idx,total){
+  const th=THEME[state.theme];
+  const av=state.avatar||defaultAvatar();
+  const logo=th.logoType==="bird"?TWITTER_BIRD(th.logo):X_LOGO(th.logo);
+  const cardW=980,pad=56,avS=96;
+  const nameSz=34,handleSz=30,textSz=46,metaSz=28,statSz=28;
+  const v=state.verified?VERIFIED:"";
+  const showStats=state.stats && (total<2 || idx===total-1);
+  const statsBlock=showStats?`<hr class="tw-divider" style="margin:${pad*0.55}px 0;border-top-color:${th.div}">
+    <div class="tw-stats" style="font-size:${statSz}px;gap:${pad*0.7}px">
+      <div class="tw-stat" style="gap:${pad*0.13}px"><b>${esc(state.reposts)}</b><span style="color:${th.sub}">Reposts</span></div>
+      <div class="tw-stat" style="gap:${pad*0.13}px"><b>${esc(state.likes)}</b><span style="color:${th.sub}">Likes</span></div>
+    </div>`:"";
+  const body=esc(text)||(state.mode==="thread"
+      ?`<span style="opacity:.45">Separate slides with two blank lines (press Enter three times)…</span>`
+      :`<span style="opacity:.45">Your post will appear here…</span>`);
+  const pill=total>1?`<div class="thread-pill" style="top:${-pad*0.95}px;right:0;
+      width:${avS*1.05}px;height:${avS*0.55}px;font-size:${metaSz}px">${idx+1}/${total}</div>`:"";
+  return `<div class="tweet-card" style="position:relative;width:100%;max-width:${cardW}px;background:transparent;color:${th.text}">
+    ${pill}
+    <div class="tw-top" style="margin-bottom:${pad*0.55}px;gap:${pad*0.32}px">
+      <img class="tw-av" src="${av}" style="width:${avS}px;height:${avS}px" crossorigin="anonymous"/>
+      <div class="tw-id">
+        <span class="tw-name" style="font-size:${nameSz}px">${esc(state.name)} ${v}</span>
+        <span style="font-size:${handleSz}px;color:${th.sub}">@${esc(state.handle)}</span>
+      </div>
+      <div class="tw-logo" style="width:${avS*0.62}px;height:${avS*0.62}px">${logo}</div>
+    </div>
+    <div class="tw-text" style="font-size:${textSz}px;line-height:1.4">${body}</div>
+    <div style="font-size:${metaSz}px;margin-top:${pad*0.5}px;color:${th.sub}">
+      ${new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} · ${new Date().toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}
+    </div>${statsBlock}</div>`;
+}
+
+function buildExportNode(idx){
+  const cards=activeCards();
+  const total=state.mode==="thread"?cards.length:1;
+  const fmt=FORMATS[state.format];
+  const node=document.createElement("div");
+  node.style.width=fmt.w+"px";node.style.height=fmt.h+"px";node.style.background=THEME[state.theme].canvas;
+  node.style.display="flex";node.style.alignItems="center";node.style.justifyContent="center";
+  const fpad=state.format==="reel"?"0 90px":"90px";
+  node.innerHTML=`<div class="frame" style="padding:${fpad};width:100%">${buildCard(cards[idx]||"",idx,total)}</div>`;
+  return node;
+}
+
+function render(){
+  $("statCount").textContent=state.library.length;
+  $("statSrc").textContent=state.sources.length?
+    state.sources.length+" source"+(state.sources.length>1?"s":"")+" loaded":"no sources loaded yet";
+  $("avPrev").src=state.avatar||defaultAvatar();
+
+  // counter only meaningful in single mode
+  if(state.mode==="single"){
+    $("counter").textContent=`${state.text.length} / 280`;
+    $("counter").classList.toggle("over",state.text.length>280);
+  }else{
+    const n=activeCards().length;
+    $("counter").textContent=`${n} slide${n>1?"s":""}`;
+    $("counter").classList.remove("over");
+  }
+
+  const fmt=FORMATS[state.format];
+  $("dims").textContent=fmt.label;
+
+  const cards=activeCards();
+  const total=state.mode==="thread"?cards.length:1;
+  if(cardIndex>=total)cardIndex=total-1;
+  if(cardIndex<0)cardIndex=0;
+
+  const host=$("frameHost");host.innerHTML="";host.appendChild(buildExportNode(cardIndex));
+  const maxW=412,maxH=560;const sc=Math.min(maxW/fmt.w,maxH/fmt.h);
+  host.style.transform=`scale(${sc})`;
+  $("scaler").style.width=(fmt.w*sc)+"px";$("scaler").style.height=(fmt.h*sc)+"px";
+
+  const nav=$("threadNav"),btnAll=$("btnAll");
+  if(state.mode==="thread" && total>1){
+    nav.classList.remove("hidden");btnAll.classList.remove("hidden");
+    $("threadDots").innerHTML=cards.map((_,i)=>`<span class="dot ${i===cardIndex?'on':''}"></span>`).join("");
+    $("modeHint").textContent=`Thread — ${total} slides. Two blank lines = new slide. Stats show on the last slide only.`;
+  }else{
+    nav.classList.add("hidden");btnAll.classList.add("hidden");
+    $("modeHint").textContent=state.mode==="thread"
+      ?"Thread — separate each slide with two blank lines (Enter ×3). Currently 1 slide."
+      :"Single post — one screenshot.";
+  }
+}
+
+/* ---- inspiration ---- */
+function pullSpark(){
+  if(!state.library.length){toast("Load some old posts first");return;}
+  const p=state.library[Math.floor(Math.random()*state.library.length)];
+  $("sparkText").textContent=p.text;$("sparkText").classList.remove("empty");
+  $("sparkSrc").textContent=p.src?"— "+p.src:"";$("spark").dataset.current=p.text;
+}
+
+/* ---- file parsing ---- */
+function chunkText(t){return t.split(/\n{2,}|\.\s(?=[A-Z])/).map(s=>s.trim()).filter(s=>s.length>25&&s.length<600);}
+async function handleFiles(files){
+  for(const f of files){
+    const ext=f.name.split(".").pop().toLowerCase();
+    try{
+      if(ext==="xlsx"||ext==="xls"||ext==="csv"){
+        const data=await f.arrayBuffer();const wb=XLSX.read(data,{type:"array"});let rows=[];
+        wb.SheetNames.forEach(n=>{
+          XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1}).forEach(r=>
+            (r||[]).forEach(c=>{if(typeof c==="string"&&c.trim().length>15)rows.push(c.trim());}));
+        });
+        addSource(f.name,"xlsx",[...new Set(rows)]);
+      }else if(ext==="pdf"){
+        const data=await f.arrayBuffer();const pdf=await pdfjsLib.getDocument({data}).promise;let full="";
+        for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);
+          const tc=await pg.getTextContent();full+=tc.items.map(i=>i.str).join(" ")+"\n\n";}
+        addSource(f.name,"pdf",chunkText(full));
+      }else toast("Unsupported: "+f.name);
+    }catch(e){console.error(e);toast("Couldn't read "+f.name);}
+  }
+}
+function addSource(name,type,lines){
+  if(!lines.length){toast("No usable text in "+name);return;}
+  state.sources.push({name,type,count:lines.length});
+  const tag=name.replace(/\.[^.]+$/,"");
+  lines.forEach(t=>state.library.push({text:t,src:tag}));
+  renderSources();render();save();toast(`Added ${lines.length} lines from ${name}`);
+}
+function renderSources(){
+  $("srcList").innerHTML=state.sources.map((s,i)=>`<div class="src-item">
+    <span class="tag ${s.type}">${s.type}</span><span class="nm">${esc(s.name)}</span>
+    <span class="ct">${s.count}</span><button class="x" data-rm="${i}" title="Remove">×</button></div>`).join("");
+}
+function removeSource(i){
+  const tag=state.sources[i].name.replace(/\.[^.]+$/,"");
+  state.library=state.library.filter(l=>l.src!==tag);
+  state.sources.splice(i,1);renderSources();render();save();
+}
+
+/* ---- export ---- */
+function safeQuality(){
+  // mobile browsers cap canvas area (~16.7M px) & side (~4096px). Clamp the one risky combo.
+  const fmt=FORMATS[state.format];
+  const isMobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  let q=state.quality;
+  if(isMobile){
+    while(q>1 && (fmt.w*q*fmt.h*q>16000000 || Math.max(fmt.w,fmt.h)*q>4096)) q--;
+    if(q<state.quality) toast(`Capped at ${q}× — phone canvas limit`);
+  }
+  return q;
+}
+async function nodeToCanvas(node){
+  node.style.position="fixed";node.style.left="-99999px";node.style.top="0";
+  document.body.appendChild(node);
+  const canvas=await html2canvas(node,{backgroundColor:null,scale:safeQuality(),
+    width:node.offsetWidth,height:node.offsetHeight,useCORS:true,logging:false});
+  document.body.removeChild(node);
+  return canvas;
+}
+function dl(canvas,name){const a=document.createElement("a");a.download=name;
+  a.href=canvas.toDataURL("image/png");a.click();}
+async function downloadPng(){
+  toast("Rendering…");
+  const canvas=await nodeToCanvas(buildExportNode(cardIndex));
+  dl(canvas,`signal-${state.format}-${cardIndex+1}-${Date.now()}.png`);
+  toast(`Saved · ${canvas.width}×${canvas.height}`);
+}
+async function downloadAll(){
+  const total=activeCards().length;
+  toast(`Rendering ${total} slides…`);
+  for(let i=0;i<total;i++){
+    const canvas=await nodeToCanvas(buildExportNode(i));
+    dl(canvas,`signal-${state.format}-${String(i+1).padStart(2,"0")}.png`);
+    await new Promise(r=>setTimeout(r,350));
+  }
+  toast(`Saved ${total} slides`);
+}
+async function quickDownload(){
+  // one-click from compose bar: thread→all slides, single→current
+  if(!state.text.trim()){toast("Write something first");return;}
+  if(state.mode==="thread" && activeCards().length>1){await downloadAll();}
+  else{await downloadPng();}
+}
+async function copyPng(){
+  try{
+    toast("Rendering…");
+    const canvas=await nodeToCanvas(buildExportNode(cardIndex));
+    canvas.toBlob(async b=>{
+      try{await navigator.clipboard.write([new ClipboardItem({"image/png":b})]);toast("Copied");}
+      catch(e){toast("Clipboard blocked — use Download");}
+    });
+  }catch(e){toast("Copy failed — use Download");}
+}
+
+/* ---- collapsible sections ---- */
+function applyCollapsed(){
+  document.querySelectorAll("[data-sec]").forEach(h=>{
+    const k=h.dataset.sec,c=!!state.collapsed[k];
+    h.classList.toggle("collapsed",c);
+    document.querySelector(`[data-secbody="${k}"]`).classList.toggle("collapsed",c);
+  });
+}
+
+/* ---- init ---- */
+function init(){
+  load();
+  $("composer").value=state.text;$("inName").value=state.name;$("inHandle").value=state.handle;
+  $("inLikes").value=state.likes;$("inReposts").value=state.reposts;
+  document.querySelectorAll("[data-theme]").forEach(b=>b.classList.toggle("on",b.dataset.theme===state.theme));
+  document.querySelectorAll("[data-verif]").forEach(b=>b.classList.toggle("on",(b.dataset.verif==="on")===state.verified));
+  document.querySelectorAll("[data-stats]").forEach(b=>b.classList.toggle("on",(b.dataset.stats==="on")===state.stats));
+  document.querySelectorAll("[data-fmt]").forEach(b=>b.classList.toggle("on",b.dataset.fmt===state.format));
+  document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("on",b.dataset.mode===state.mode));
+  document.querySelectorAll("[data-q]").forEach(b=>b.classList.toggle("on",+b.dataset.q===state.quality));
+  applyCollapsed();renderSources();render();
+
+  $("composer").addEventListener("input",e=>{state.text=e.target.value;render();save();});
+  $("btnClear").onclick=()=>{state.text="";$("composer").value="";cardIndex=0;render();save();};
+
+  $("inName").addEventListener("input",e=>{state.name=e.target.value;render();save();});
+  $("inHandle").addEventListener("input",e=>{state.handle=e.target.value.replace(/^@/,"");render();save();});
+  $("inLikes").addEventListener("input",e=>{state.likes=e.target.value;render();save();});
+  $("inReposts").addEventListener("input",e=>{state.reposts=e.target.value;render();save();});
+
+  document.querySelectorAll("[data-theme]").forEach(b=>b.onclick=()=>{state.theme=b.dataset.theme;
+    document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("on",x===b));render();save();});
+  document.querySelectorAll("[data-verif]").forEach(b=>b.onclick=()=>{state.verified=b.dataset.verif==="on";
+    document.querySelectorAll("[data-verif]").forEach(x=>x.classList.toggle("on",x===b));render();save();});
+  document.querySelectorAll("[data-stats]").forEach(b=>b.onclick=()=>{state.stats=b.dataset.stats==="on";
+    document.querySelectorAll("[data-stats]").forEach(x=>x.classList.toggle("on",x===b));render();save();});
+  document.querySelectorAll("[data-fmt]").forEach(b=>b.onclick=()=>{state.format=b.dataset.fmt;
+    document.querySelectorAll("[data-fmt]").forEach(x=>x.classList.toggle("on",x===b));render();save();});
+  document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;cardIndex=0;
+    document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x===b));render();save();});
+  document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{state.quality=+b.dataset.q;
+    document.querySelectorAll("[data-q]").forEach(x=>x.classList.toggle("on",x===b));save();});
+
+  document.querySelectorAll("[data-sec]").forEach(h=>h.onclick=()=>{
+    const k=h.dataset.sec;state.collapsed[k]=!state.collapsed[k];applyCollapsed();save();});
+
+  $("btnAvatar").onclick=()=>$("fileAvatar").click();
+  $("fileAvatar").onchange=e=>{const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();r.onload=()=>{state.avatar=r.result;render();save();};r.readAsDataURL(f);};
+
+  $("btnSpark").onclick=pullSpark;$("btnSparkInline").onclick=pullSpark;
+  $("btnUseSpark").onclick=()=>{const t=$("spark").dataset.current;if(!t){toast("Pull a line first");return;}
+    state.text=t;$("composer").value=t;cardIndex=0;render();save();$("composer").focus();};
+
+  $("drop").onclick=()=>$("fileLib").click();
+  $("fileLib").onchange=e=>{handleFiles([...e.target.files]);e.target.value="";};
+  const dz=$("drop");
+  ["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("drag");}));
+  ["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("drag");}));
+  dz.addEventListener("drop",e=>handleFiles([...e.dataTransfer.files]));
+  $("srcList").addEventListener("click",e=>{const i=e.target.dataset.rm;if(i!==undefined)removeSource(+i);});
+
+  $("prevCard").onclick=()=>{cardIndex--;render();};
+  $("nextCard").onclick=()=>{cardIndex++;render();};
+  $("btnPng").onclick=downloadPng;
+  $("btnAll").onclick=downloadAll;
+  $("btnCopy").onclick=copyPng;
+  $("btnQuickDl").onclick=quickDownload;
+}
+init();
+</script>
+</body>
+</html>
